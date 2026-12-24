@@ -19,7 +19,11 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-26]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults:
       run:
@@ -53,6 +57,6 @@ jobs:
           cd "$RUNNER_TEMP/ipa" && zip -qry VisionClaude.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
-          name: VisionClaude-ipa
+          name: VisionClaude-ipa-${{ matrix.os }}
           path: ${{ runner.temp }}/ipa/VisionClaude.ipa
           retention-days: 7
