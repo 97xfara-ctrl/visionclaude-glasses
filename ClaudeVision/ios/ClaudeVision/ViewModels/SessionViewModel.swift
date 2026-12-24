@@ -423,9 +423,9 @@ class SessionViewModel: ObservableObject {
         var variants = [String]()
         // Longest first, so "Mark's" isn't cut short at "Mark".
         if w == "mars" { variants += ["mars's", "mark's", "mar's", "mars'", "marks", "mark"] }
-        if w == "claude" { variants += ["claude's", "cloud's", "clouds", "cloud", "claud", "clod"] }
+        if w == "claude" { variants += ["claude's", "cloud's", "clouds", "cloud", "claud", "clod", "клоуд", "клод", "клот", "клад"] }
         variants.append(NSRegularExpression.escapedPattern(for: w))
-        let pattern = "^\\W*(?:(?:hey|hi|hay|okay|ok|yo)[\\s,]+)?(?:" + variants.joined(separator: "|") + ")\\b[\\s,.!?:;-]*"
+        let pattern = "^\\W*(?:(?:hey|hi|hay|okay|ok|yo|эй|хей|хэй|привет|окей|ок)[\\s,]+)?(?:" + variants.joined(separator: "|") + ")\\b[\\s,.!?:;-]*"
         guard let re = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { return nil }
         let ns = text as NSString
         guard let m = re.firstMatch(in: text, range: NSRange(location: 0, length: ns.length)) else { return nil }
@@ -440,6 +440,7 @@ class SessionViewModel: ObservableObject {
         }
         do {
             speechManager.contextualStrings = ["Hey \(config.wakeWord)", config.wakeWord]
+                + (config.wakeWord.lowercased() == "claude" ? ["Эй, Клод", "Клод"] : [])
             try speechManager.startListening()
             if micFailures > 0 { print("[Session] Mic back after \(micFailures) failed starts") }
             micFailures = 0
