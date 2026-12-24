@@ -1,0 +1,58 @@
+# Builds an unsigned iPhone app on GitHub's Mac. Sign and install it from Windows with a sideloading tool.
+name: Build iPhone app
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/build-ipa.yml', 'ClaudeVision/ios/**']
+  workflow_dispatch:
+    inputs:
+      language:
+        description: Speech language
+        type: choice
+        options: [en-US, ru-RU]
+        default: en-US
+      team_id:
+        description: Apple Team ID (10 characters, optional)
+        type: string
+        required: false
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: ClaudeVision/ios
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.4.1.app/Contents/Developer
+      SPEECH_LANG: ${{ inputs.language || 'en-US' }}
+      TEAM: ${{ inputs.team_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Settings
+        run: |
+          if [[ -n "$TEAM" && ! "$TEAM" =~ ^[A-Z0-9]{10}$ ]]; then echo "Team ID must be 10 letters/digits"; exit 1; fi
+          {
+            echo "DEVELOPMENT_TEAM = $TEAM"
+            echo "PRODUCT_BUNDLE_IDENTIFIER = com.glasses$GITHUB_REPOSITORY_ID.visionclaude"
+          } > Config/Local.xcconfig
+          sed -i '' "s/\"en-US\"/\"$SPEECH_LANG\"/g" ClaudeVision/Services/SpeechManager.swift
+          command -v xcodegen || brew install xcodegen
+          xcodegen generate
+      - name: Build
+        run: |
+          xcodebuild -project ClaudeVision.xcodeproj -scheme ClaudeVision -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Package
+        run: |
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/ClaudeVision.app" "$RUNNER_TEMP/ipa/Payload/"
+          cd "$RUNNER_TEMP/ipa" && zip -qry VisionClaude.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VisionClaude-ipa
+          path: ${{ runner.temp }}/ipa/VisionClaude.ipa
+          retention-days: 7

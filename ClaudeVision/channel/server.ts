@@ -698,5 +698,7 @@ log(`   Enter token in iOS app → Settings → Channel Token`)
 
 // Auto-open dashboard in default browser
 if (process.env.VISIONCLAUDE_NO_BROWSER !== '1') {
-  Bun.spawn(['open', `http://localhost:${PORT}`], { stdout: 'ignore', stderr: 'ignore' })
+  const dashboard = `http://localhost:${PORT}`
+  const opener = process.platform === 'win32' ? ['cmd', '/c', 'start', '', dashboard] : ['open', dashboard]
+  try { Bun.spawn(opener, { stdout: 'ignore', stderr: 'ignore' }) } catch (e) { log(`could not open browser: ${e}`) }
 }
